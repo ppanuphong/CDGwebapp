@@ -1,0 +1,49 @@
+# ระบบทำนายความเสี่ยงอุบัติเหตุทางถนน — dependencies
+#
+# ต้องใช้ Python >= 3.12
+# เหตุผล: numpy, xgboost และ shap เวอร์ชันปัจจุบันประกาศ requires_python >= 3.12
+#         ถ้าใช้ Python เก่ากว่านี้ pip จะย้อนไปติดตั้งเวอร์ชันเก่ามากจนเข้ากันไม่ได้
+#
+# ติดตั้ง:  python3.12 -m venv .venv && source .venv/bin/activate
+#           pip install -r requirements.txt
+
+# ---------- ประมวลผลข้อมูล ----------
+numpy>=2.0,<3.0
+pandas>=2.2,<3.0
+pyarrow>=17.0            # เขียน/อ่านไฟล์ .parquet ซึ่งเร็วกว่า CSV มาก
+
+# ---------- โมเดล Machine Learning ----------
+scikit-learn>=1.5,<2.0
+lightgbm>=4.5,<5.0       # โมเดลหลัก เร็วบน CPU
+xgboost>=2.1             # ทางเลือกสำรอง สลับได้ใน config/settings.yaml
+shap>=0.46               # อธิบายว่าปัจจัยไหนทำให้เสี่ยง
+
+# ---------- ข้อมูลถนนและภูมิสารสนเทศ ----------
+osmnx>=2.0,<3.0          # โหมด area: ดึงถนนรายเมืองจาก OpenStreetMap
+pyrosm>=0.6              # โหมด country: อ่านไฟล์ .osm.pbf ทั้งประเทศ
+geopandas>=1.0,<2.0
+shapely>=2.0,<3.0
+networkx>=3.2
+
+# ---------- ดึงข้อมูลจากอินเทอร์เน็ต ----------
+requests>=2.32
+requests-cache>=1.2      # cache ผลเรียก API กันยิงซ้ำตอนพัฒนา
+httpx>=0.27
+PyYAML>=6.0
+python-dotenv>=1.0
+holidays>=0.60           # วันหยุดราชการไทย
+
+# ---------- Backend ----------
+fastapi>=0.115
+uvicorn[standard]>=0.30
+pydantic>=2.8,<3.0
+
+# ---------- Dashboard ----------
+streamlit>=1.40
+folium>=0.17
+streamlit-folium>=0.23
+matplotlib>=3.9
+
+# ---------- เครื่องมือพัฒนา ----------
+pytest>=8.0
+ruff>=0.6

@@ -1,5 +1,36 @@
+# ---------- ระบบปฏิบัติการ / editor ----------
 .DS_Store
-node_modules/
-*.log
 .vscode/
 .idea/
+*.log
+
+# ---------- Python ----------
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# ---------- ข้อมูลและโมเดล (ไฟล์ใหญ่ ไม่ควรเข้า git) ----------
+data/raw/*
+data/interim/*
+data/processed/*
+data/external/*
+!data/**/.gitkeep
+models/*.pkl
+models/metrics.json
+models/plots/*
+!models/plots/.gitkeep
+*.osm.pbf
+*.parquet
+cache/
+*.sqlite
+
+# ---------- ความลับ ----------
+.env
+
+# ---------- Node (เผื่ออนาคต) ----------
+node_modules/

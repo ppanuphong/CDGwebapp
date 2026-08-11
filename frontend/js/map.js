@@ -8,7 +8,6 @@ window.MapView = (function () {
   const readyQueue = [];
   let styleMode = 'vector';
   let markers = new Map(); // id -> maplibregl.Marker
-  let userMarker = null;
   let pulseFrame = null;
   let onMarkerClick = () => {};
   let onMapClick = () => {};
@@ -212,6 +211,57 @@ window.MapView = (function () {
       });
     }
 
+    // ---- ชั้นจุดเสี่ยงที่มาจากโมเดล AI (คนละชั้นกับรายงานของผู้ใช้) ----
+    if (!map.getSource('risk-points')) {
+      map.addSource('risk-points', {
+        type: 'geojson',
+        data: { type: 'FeatureCollection', features: [] },
+      });
+    }
+    if (!map.getLayer('risk-heat')) {
+      // ซูมออก = เห็นเป็นความหนาแน่นแบบ heatmap, ซูมเข้า = เห็นเป็นจุดรายจุด
+      map.addLayer({
+        id: 'risk-heat',
+        type: 'heatmap',
+        source: 'risk-points',
+        maxzoom: 13,
+        paint: {
+          'heatmap-weight': ['interpolate', ['linear'], ['get', 'score'], 0, 0, 100, 1],
+          'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 4, 0.6, 13, 2],
+          'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 4, 12, 13, 34],
+          'heatmap-opacity': ['interpolate', ['linear'], ['zoom'], 10, 0.75, 13, 0],
+          'heatmap-color': [
+            'interpolate', ['linear'], ['heatmap-density'],
+            0, 'rgba(0,0,0,0)',
+            0.2, 'rgba(48,209,88,0.5)',
+            0.45, 'rgba(255,214,10,0.65)',
+            0.7, 'rgba(255,159,10,0.8)',
+            1, 'rgba(255,59,48,0.9)',
+          ],
+        },
+      });
+    }
+    if (!map.getLayer('risk-circle')) {
+      map.addLayer({
+        id: 'risk-circle',
+        type: 'circle',
+        source: 'risk-points',
+        minzoom: 11,
+        paint: {
+          'circle-color': ['get', 'color'],
+          'circle-radius': [
+            'interpolate', ['linear'], ['zoom'],
+            11, ['interpolate', ['linear'], ['get', 'score'], 0, 2, 100, 5],
+            16, ['interpolate', ['linear'], ['get', 'score'], 0, 5, 100, 13],
+          ],
+          'circle-opacity': ['interpolate', ['linear'], ['zoom'], 11, 0.35, 13, 0.75],
+          'circle-stroke-width': 1,
+          'circle-stroke-color': 'rgba(255,255,255,0.75)',
+          'circle-stroke-opacity': ['interpolate', ['linear'], ['zoom'], 11, 0, 13, 0.8],
+        },
+      });
+    }
+
     if (!map.getSource('sim-route')) {
       map.addSource('sim-route', {
         type: 'geojson',
@@ -337,30 +387,13 @@ window.MapView = (function () {
     pulseFrame = requestAnimationFrame(tick);
   }
 
-  /* ---------- ตำแหน่งผู้ใช้ ---------- */
+  /* ---------- ตำแหน่งผู้ใช้ (แสดงเป็นไอคอนรถ) ---------- */
 
   function setUserPuck(coord, heading) {
     if (!map || !coord) return;
-    if (!userMarker) {
-      const wrap = U.el('div', 'user-puck');
-      wrap.append(
-        U.el('div', 'user-puck__cone'),
-        U.el('div', 'user-puck__dot'),
-        U.el('div', 'user-puck__halo')
-      );
-      userMarker = new maplibregl.Marker({
-        element: wrap,
-        pitchAlignment: 'map',
-        rotationAlignment: 'map',
-      })
-        .setLngLat(coord)
-        .addTo(map);
-    }
-    userMarker.setLngLat(coord);
-    if (typeof heading === 'number') {
-      userMarker.setRotation(heading);
-      userMarker.getElement().classList.add('has-heading');
-    }
+    // การวาดรถและการเลื่อนแบบลื่นไหลอยู่ใน vehicle.js ทั้งหมด
+    window.Vehicle.attach(map);
+    window.Vehicle.update(coord, heading);
   }
 
   function followUser(coord, heading) {
@@ -449,10 +482,44 @@ window.MapView = (function () {
     );
   }
 
+  /** อัปเดตจุดเสี่ยงที่ได้จากโมเดล AI */
+  function setRiskPoints(points) {
+    if (!map || !map.getSource('risk-points')) return;
+    const features = (points || []).map((p) => ({
+      type: 'Feature',
+      properties: {
+        point_id: p.point_id,
+        score: p.score,
+        color: p.color,
+        road_name: p.road_name || '',
+        level_label: p.level_label || '',
+      },
+      geometry: { type: 'Point', coordinates: [p.lon, p.lat] },
+    }));
+    map.getSource('risk-points').setData({ type: 'FeatureCollection', features });
+  }
+
+  /** ผูกเหตุการณ์คลิกจุดเสี่ยงจากโมเดล */
+  function onRiskClick(handler) {
+    if (!map) return;
+    map.on('click', 'risk-circle', (e) => {
+      const f = e.features && e.features[0];
+      if (f) handler(f.properties, [e.lngLat.lng, e.lngLat.lat]);
+    });
+    map.on('mouseenter', 'risk-circle', () => {
+      map.getCanvas().style.cursor = 'pointer';
+    });
+    map.on('mouseleave', 'risk-circle', () => {
+      map.getCanvas().style.cursor = pickMode ? 'crosshair' : '';
+    });
+  }
+
   return {
     init,
     onReady,
     refreshHazards,
+    setRiskPoints,
+    onRiskClick,
     flyToReport,
     setUserPuck,
     followUser,

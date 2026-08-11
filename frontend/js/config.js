@@ -89,6 +89,13 @@ window.APP_CONFIG = (function () {
     SATELLITE_TILES:
       'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
 
+    // ที่อยู่ของ FastAPI ที่คำนวณคะแนนความเสี่ยงจากโมเดล AI
+    // ถ้าไม่ได้เปิด backend เว็บจะยังใช้ได้ตามปกติ เพียงแต่ไม่มีจุดเสี่ยงจากโมเดล
+    API_BASE: 'http://127.0.0.1:8000',
+
+    // เกณฑ์คะแนนขั้นต่ำที่จะแสดงจุดเสี่ยงจากโมเดลบนแผนที่
+    RISK_MIN_SCORE: 25,
+
     STORAGE_KEY: 'roadwarn.reports.v1',
     SETTINGS_KEY: 'roadwarn.settings.v1',
 

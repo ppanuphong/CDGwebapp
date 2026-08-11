@@ -110,6 +110,9 @@ window.UI = (function () {
       return;
     }
 
+    // การ์ดสองใบอยู่ตำแหน่งเดียวกัน แสดงได้ทีละใบ
+    hideRiskCard();
+
     const def = CFG.HAZARD_TYPES[report.type];
     const sev = CFG.SEVERITY[report.severity];
     const dist = U.distance(origin(), [report.lng, report.lat]);
@@ -152,6 +155,68 @@ window.UI = (function () {
         }
       });
     });
+  }
+
+  /* ---------- การ์ดอธิบายจุดเสี่ยงจากโมเดล AI ---------- */
+
+  function showRiskCard(data) {
+    const card = $('#riskCard');
+    // การ์ดสองใบอยู่ตำแหน่งเดียวกัน จึงต้องปิดการ์ดรายงานผู้ใช้ก่อน
+    window.Store.select(null);
+
+    card.hidden = false;
+    card.style.setProperty('--card-color', data.color);
+
+    const factors = (data.factors || [])
+      .map((f) => {
+        const value = f.value_text ? ` · ${escapeHtml(f.value_text)}` : '';
+        const impact = f.score_impact > 0 ? `+${f.score_impact.toFixed(0)}` : '';
+        return `
+          <li>
+            <span class="risk-factor__name">${escapeHtml(f.label)}${value}</span>
+            <span class="risk-factor__impact">${impact}</span>
+          </li>`;
+      })
+      .join('');
+
+    card.innerHTML = `
+      <button class="detail-card__close" type="button" aria-label="ปิด">✕</button>
+      <div class="detail-card__head">
+        <div class="detail-card__icon">🤖</div>
+        <div>
+          <strong>${escapeHtml(data.title)}</strong>
+          <div class="detail-card__sub">
+            <span class="sev" style="background:${data.color}22;color:${data.color}">
+              ${escapeHtml(data.levelLabel)}
+            </span>
+            <span>${escapeHtml(data.province || '')}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="detail-card__stats">
+        <div><span>คะแนนความเสี่ยง</span><strong>${Math.round(data.score)} / 100</strong></div>
+        <div><span>โอกาสเกิด</span><strong>${(data.probability * 100).toFixed(2)}%</strong></div>
+        <div><span>บริบทของวัน</span><strong>${escapeHtml(data.dayContext || '-')}</strong></div>
+      </div>
+
+      ${factors ? `
+        <div class="risk-factors">
+          <div class="risk-factors__title">ปัจจัยที่ทำให้เสี่ยง (จาก SHAP)</div>
+          <ul>${factors}</ul>
+        </div>` : ''}
+
+      <p class="risk-card__note">
+        คะแนนนี้มาจากโมเดลที่เรียนรู้จากสภาพอากาศ ลักษณะถนน เวลา และเทศกาล
+      </p>`;
+
+    card.querySelector('.detail-card__close').addEventListener('click', hideRiskCard);
+  }
+
+  function hideRiskCard() {
+    const card = $('#riskCard');
+    card.hidden = true;
+    card.innerHTML = '';
   }
 
   /* ---------- แถบแจ้งเตือน + toast ---------- */
@@ -376,6 +441,7 @@ window.UI = (function () {
       if (e.key !== 'Escape') return;
       if (!$('#reportSheet').hidden) closeReportSheet();
       else if (!$('#settingsSheet').hidden) closeSettings();
+      else if (!$('#riskCard').hidden) hideRiskCard();
       else if (window.Store.state.selectedId) window.Store.select(null);
     });
   }
@@ -387,6 +453,8 @@ window.UI = (function () {
     renderFilters,
     syncFilters,
     syncStatusButtons,
+    showRiskCard,
+    hideRiskCard,
     showAlert,
     hideAlert,
     toast,

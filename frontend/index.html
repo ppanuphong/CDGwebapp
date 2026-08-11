@@ -29,6 +29,9 @@
         <span id="trackLabel">เริ่มติดตามตำแหน่ง</span>
       </button>
       <button id="btnSim" class="pill pill--ghost" type="button">🚙 จำลองการขับ</button>
+      <span id="aiStatus" class="pill pill--ghost pill--static" title="สถานะการเชื่อมต่อโมเดล AI">
+        🤖 <span id="aiStatusText">กำลังตรวจ…</span>
+      </span>
       <button id="btnSettings" class="icon-btn" type="button" title="ตั้งค่าการแจ้งเตือน" aria-label="ตั้งค่า">⚙️</button>
       <button id="btnPanel" class="icon-btn only-mobile" type="button" aria-label="รายการภัย">☰</button>
     </div>
@@ -43,6 +46,14 @@
     </div>
     <button class="alert-banner__close" id="alertClose" type="button" aria-label="ปิด">✕</button>
   </div>
+
+  <!-- แผงจุดเสี่ยงข้างหน้า (บอกว่าอีกกี่เมตรจะถึง) -->
+  <section id="riskAhead" class="hud glass" aria-live="polite" hidden></section>
+
+  <!-- ปุ่มกลับไปที่รถ โผล่เมื่อผู้ใช้เลื่อนแผนที่ออกไปดูที่อื่น -->
+  <button id="btnRecenter" class="recenter-btn" type="button" hidden>
+    <span class="recenter-btn__icon">🚗</span> กลับไปที่รถ
+  </button>
 
   <!-- แผงด้านข้าง -->
   <aside id="sidebar" class="sidebar glass">
@@ -90,6 +101,9 @@
 
   <!-- การ์ดรายละเอียดภัยที่เลือก -->
   <section id="detailCard" class="detail-card glass" hidden aria-live="polite"></section>
+
+  <!-- การ์ดอธิบายจุดเสี่ยงจากโมเดล AI (SHAP) -->
+  <section id="riskCard" class="detail-card glass" hidden aria-live="polite"></section>
 
   <!-- ฟอร์มแจ้งเหตุ -->
   <div id="reportSheet" class="sheet-backdrop" hidden>
@@ -162,8 +176,11 @@
   <script src="js/config.js"></script>
   <script src="js/utils.js"></script>
   <script src="js/store.js"></script>
+  <script src="js/vehicle.js"></script>
+  <script src="js/riskapi.js"></script>
   <script src="js/map.js"></script>
   <script src="js/alerts.js"></script>
+  <script src="js/hud.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/app.js"></script>
 </body>

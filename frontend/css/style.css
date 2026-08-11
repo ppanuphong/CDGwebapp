@@ -511,6 +511,40 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 .detail-card__actions { display: flex; gap: 8px; margin-top: 14px; }
 
+/* ---- รายการปัจจัยจาก SHAP ในการ์ดจุดเสี่ยงของโมเดล ---- */
+
+.risk-factors { margin-top: 14px; }
+.risk-factors__title {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-dim);
+  margin-bottom: 6px;
+}
+.risk-factors ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+.risk-factors li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--card-color) 12%, transparent);
+  font-size: 12.5px;
+}
+.risk-factor__name { flex: 1; min-width: 0; }
+.risk-factor__impact {
+  flex: none;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--card-color);
+}
+
+.risk-card__note {
+  margin: 12px 0 0;
+  font-size: 11px;
+  color: var(--text-dim);
+  line-height: 1.5;
+}
+
 /* ---------------- แผ่นซ้อน (ฟอร์ม/ตั้งค่า) ---------------- */
 
 .sheet-backdrop {
@@ -768,44 +802,218 @@ button { font: inherit; color: inherit; cursor: pointer; }
   50% { translate: 0 -4px; }
 }
 
-/* ---------------- จุดตำแหน่งผู้ใช้ ---------------- */
+/* ---------------- ไอคอนรถบนถนน ---------------- */
 
-.user-puck {
+.vehicle-marker {
   position: relative;
-  width: 22px;
-  height: 22px;
+  width: 44px;
+  height: 76px;
+  display: grid;
+  place-items: center;
 }
-.user-puck__dot {
+
+.vehicle-marker__car {
+  position: relative;
+  z-index: 2;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.45));
+}
+
+/* เงาใต้รถ ช่วยให้รถดูวางอยู่บนพื้นถนนจริงในมุมมอง 3 มิติ */
+.vehicle-marker__shadow {
   position: absolute;
-  inset: 4px;
+  left: 50%;
+  top: 58%;
+  width: 34px;
+  height: 46px;
+  transform: translate(-50%, -50%);
   border-radius: 50%;
-  background: #0a84ff;
-  border: 2.5px solid #fff;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+  background: rgba(0, 0, 0, 0.28);
+  filter: blur(7px);
+  z-index: 1;
 }
-.user-puck__halo {
-  position: absolute;
-  inset: -14px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(10, 132, 255, 0.28), transparent 70%);
-  animation: haloPulse 2.4s ease-in-out infinite;
-}
-@keyframes haloPulse {
-  0%, 100% { opacity: 0.5; scale: 0.85; }
-  50% { opacity: 1; scale: 1.15; }
-}
-.user-puck__cone {
+
+/* ลำแสงไฟหน้า บอกทิศที่รถกำลังมุ่งไป */
+.vehicle-marker__beam {
   position: absolute;
   left: 50%;
   bottom: 50%;
-  width: 46px;
-  height: 46px;
+  width: 130px;
+  height: 130px;
   transform: translateX(-50%);
-  background: conic-gradient(from -25deg, rgba(10, 132, 255, 0.45), transparent 50deg);
-  clip-path: polygon(50% 100%, 0 0, 100% 0);
+  background: radial-gradient(
+    ellipse at 50% 100%,
+    rgba(10, 132, 255, 0.34),
+    rgba(10, 132, 255, 0.08) 45%,
+    transparent 72%
+  );
+  clip-path: polygon(50% 100%, 12% 0, 88% 0);
   opacity: 0;
+  transition: opacity 0.4s ease;
+  z-index: 0;
 }
-.user-puck.has-heading .user-puck__cone { opacity: 1; }
+.vehicle-marker.is-moving .vehicle-marker__beam { opacity: 1; }
+
+/* ตอนรถวิ่งให้ขยับขึ้นลงเล็กน้อย เห็นชัดว่ากำลังเคลื่อนที่ */
+.vehicle-marker.is-moving .vehicle-marker__car {
+  animation: vehicleBob 0.9s ease-in-out infinite;
+}
+@keyframes vehicleBob {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-1.5px) scale(1.02); }
+}
+
+/* ---------------- แผงจุดเสี่ยงข้างหน้า ---------------- */
+
+.hud {
+  position: absolute;
+  right: 12px;
+  bottom: 84px;
+  z-index: 19;
+  width: min(320px, calc(100vw - 24px));
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  overflow: hidden;
+}
+
+.hud__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.hud__title { font-size: 13px; font-weight: 600; }
+
+.hud__badge {
+  margin-left: auto;
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+  color: var(--text-dim);
+}
+.hud__badge--ai {
+  background: rgba(10, 132, 255, 0.16);
+  color: var(--accent);
+}
+
+.hud__idle,
+.hud__clear {
+  font-size: 12.5px;
+  color: var(--text-dim);
+  line-height: 1.6;
+  padding: 6px 2px;
+}
+.hud__clear { color: #1f9e4a; }
+@media (prefers-color-scheme: dark) {
+  .hud__clear { color: #4ade80; }
+}
+
+.hud__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+
+.hud__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--item-color) 12%, transparent);
+  border-left: 3px solid var(--item-color);
+}
+
+.hud__icon { font-size: 19px; flex: none; }
+.hud__body { min-width: 0; flex: 1; }
+
+.hud__row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.hud__row strong {
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hud__score {
+  margin-left: auto;
+  flex: none;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 999px;
+  color: #fff;
+  background: var(--score-color, var(--accent));
+}
+
+.hud__sub {
+  font-size: 11px;
+  color: var(--text-dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-top: 1px;
+}
+
+/* แถบที่เต็มขึ้นเรื่อย ๆ เมื่อเข้าใกล้จุดเสี่ยง */
+.hud__bar {
+  margin-top: 5px;
+  height: 3px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--text) 12%, transparent);
+  overflow: hidden;
+}
+.hud__bar i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--item-color);
+  transition: width 0.3s linear;
+}
+
+.hud__distance {
+  flex: none;
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+.hud__meters {
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.hud__label { font-size: 9.5px; color: var(--text-dim); }
+
+/* ---------------- ปุ่มกลับไปที่รถ ---------------- */
+
+/* วางมุมซ้ายล่าง เพื่อไม่ให้ทับปุ่มแจ้งเหตุ (ขวา) และการ์ดรายละเอียด (กลาง) */
+.recenter-btn {
+  position: absolute;
+  left: 364px;
+  bottom: 20px;
+  z-index: 23;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 18px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: var(--shadow);
+  font-size: 13.5px;
+  font-weight: 500;
+  animation: cardIn 0.25s ease;
+}
+.recenter-btn:hover { transform: translateY(-2px); }
+.recenter-btn__icon { font-size: 15px; }
+
+.pill--static { cursor: default; }
+.pill--static:hover { transform: none; box-shadow: none; }
+.pill--online { border-color: rgba(10, 132, 255, 0.5); color: var(--accent); }
 
 /* ---------------- โหมดเลือกจุด ---------------- */
 
@@ -861,6 +1069,20 @@ body.picking::after {
   .detail-card { bottom: 88px; }
   .toasts { bottom: 150px; }
   .fab { padding: 0 18px; height: 48px; }
+
+  /* บนมือถือ ย้ายแผงจุดเสี่ยงขึ้นไปด้านบน เพราะเป็นข้อมูลที่ต้องเห็นตลอดขณะขับ
+     และด้านล่างมีปุ่มควบคุมแน่นอยู่แล้ว */
+  .hud {
+    top: calc(var(--topbar-h) + 22px);
+    bottom: auto;
+    left: 8px;
+    right: 8px;
+    width: auto;
+  }
+
+  .recenter-btn { left: 8px; bottom: 88px; }
+
+  #aiStatus { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
