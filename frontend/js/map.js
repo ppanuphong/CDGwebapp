@@ -499,6 +499,46 @@ window.MapView = (function () {
     map.getSource('risk-points').setData({ type: 'FeatureCollection', features });
   }
 
+  /** ซ่อน/แสดงชั้นรายงานของผู้ใช้ (ใช้ตอนสลับไปโหมดพยากรณ์จุดเสี่ยง)
+   *
+   * โหมดพยากรณ์ต้องการให้เห็นจุดเสี่ยงจากโมเดลชัด ๆ ไม่ให้หมุดรายงานมาบังหรือทำให้สับสน
+   */
+  function setReportsVisible(visible) {
+    if (!map || !map.isStyleLoaded()) return;
+
+    markers.forEach((m) => {
+      m.getElement().style.display = visible ? '' : 'none';
+    });
+
+    const value = visible ? 'visible' : 'none';
+    for (const id of ['hazard-zone-fill', 'hazard-zone-line', 'pulse-ring-line']) {
+      if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', value);
+    }
+  }
+
+  /** เน้นชั้นจุดเสี่ยงให้เด่นขึ้นเมื่ออยู่ในโหมดพยากรณ์ */
+  function setRiskEmphasis(strong) {
+    if (!map || !map.isStyleLoaded()) return;
+    if (map.getLayer('risk-circle')) {
+      map.setPaintProperty(
+        'risk-circle',
+        'circle-opacity',
+        strong ? 0.9 : ['interpolate', ['linear'], ['zoom'], 11, 0.35, 13, 0.75]
+      );
+      // ในโหมดพยากรณ์ให้เห็นจุดตั้งแต่ซูมออกไกล ๆ ไม่ต้องรอซูมเข้า
+      map.setLayerZoomRange('risk-circle', strong ? 4 : 11, 24);
+    }
+    if (map.getLayer('risk-heat')) {
+      map.setPaintProperty(
+        'risk-heat',
+        'heatmap-opacity',
+        strong
+          ? ['interpolate', ['linear'], ['zoom'], 4, 0.9, 12, 0.5, 15, 0.15]
+          : ['interpolate', ['linear'], ['zoom'], 10, 0.75, 13, 0]
+      );
+    }
+  }
+
   /** ผูกเหตุการณ์คลิกจุดเสี่ยงจากโมเดล */
   function onRiskClick(handler) {
     if (!map) return;
@@ -519,6 +559,8 @@ window.MapView = (function () {
     onReady,
     refreshHazards,
     setRiskPoints,
+    setReportsVisible,
+    setRiskEmphasis,
     onRiskClick,
     flyToReport,
     setUserPuck,

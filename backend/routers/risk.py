@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from roadrisk.serving import DEFAULT_WEATHER, RiskService
+from roadrisk.serving import RiskService, resolve_weather
 
 from ..deps import collect_weather, get_service, parse_bbox, parse_when
 from ..schemas import (
@@ -43,9 +43,8 @@ def risk_points(
     if min_score > 0 and not df.empty:
         df = df[df["score"] >= min_score]
 
-    used = dict(DEFAULT_WEATHER)
-    if weather:
-        used.update(weather)
+    # ใช้ตัวเดียวกับที่ประกอบฟีเจอร์ เพื่อให้ค่าที่ตอบกลับตรงกับที่โมเดลใช้จริง
+    used = resolve_weather(weather)
 
     return RiskPointsResponse(
         at=when.isoformat(timespec="seconds"),

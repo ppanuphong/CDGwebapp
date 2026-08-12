@@ -57,22 +57,97 @@
 
   <!-- แผงด้านข้าง -->
   <aside id="sidebar" class="sidebar glass">
-    <div class="sidebar__head">
-      <h2>ภัยใกล้คุณ</h2>
-      <span id="sidebarCount" class="chip-count">0</span>
+    <!-- สลับหัวข้อที่จะดู: แผนที่แจ้งเหตุ หรือ พยากรณ์จุดเสี่ยงจากโมเดล -->
+    <div class="mode-switch" id="modeSwitch" role="tablist">
+      <button type="button" data-mode="reports" class="is-active" role="tab">
+        <span class="mode-switch__icon">🗺️</span> แผนที่
+      </button>
+      <button type="button" data-mode="forecast" role="tab">
+        <span class="mode-switch__icon">📊</span> ดูจุดเสี่ยง
+      </button>
     </div>
 
-    <div class="filters" id="filters" role="group" aria-label="กรองประเภทภัย"></div>
-    <div class="filters__actions">
-      <button class="link-btn" id="filterAll" type="button">เลือกทั้งหมด</button>
-      <button class="link-btn" id="filterNone" type="button">ล้างตัวกรอง</button>
+    <!-- ===== โหมด 1: แผนที่แจ้งเหตุ ===== -->
+    <div id="panelReports" class="panel">
+      <div class="sidebar__head">
+        <h2>ภัยใกล้คุณ</h2>
+        <span id="sidebarCount" class="chip-count">0</span>
+      </div>
+
+      <div class="filters" id="filters" role="group" aria-label="กรองประเภทภัย"></div>
+      <div class="filters__actions">
+        <button class="link-btn" id="filterAll" type="button">เลือกทั้งหมด</button>
+        <button class="link-btn" id="filterNone" type="button">ล้างตัวกรอง</button>
+      </div>
+
+      <ul id="hazardList" class="hazard-list"></ul>
+
+      <div class="sidebar__foot">
+        <span id="statsLine">—</span>
+        <button class="link-btn" id="btnReset" type="button">รีเซ็ตข้อมูลตัวอย่าง</button>
+      </div>
     </div>
 
-    <ul id="hazardList" class="hazard-list"></ul>
+    <!-- ===== โหมด 2: พยากรณ์จุดเสี่ยง (dashboard ในเว็บ) ===== -->
+    <div id="panelForecast" class="panel" hidden>
+      <div class="fc-scroll">
+        <div class="fc-section">
+          <div class="fc-label">สถานการณ์สำเร็จรูป</div>
+          <div class="fc-presets" id="fcPresets"></div>
+        </div>
 
-    <div class="sidebar__foot">
-      <span id="statsLine">—</span>
-      <button class="link-btn" id="btnReset" type="button">รีเซ็ตข้อมูลตัวอย่าง</button>
+        <div class="fc-section">
+          <div class="fc-label">
+            สภาพอากาศจำลอง
+            <button class="link-btn" id="fcNow" type="button">คืนค่าตอนนี้</button>
+          </div>
+
+          <div class="fc-row"><span>ปริมาณฝน</span><b id="fcRainVal">0.0 มม./ชม.</b></div>
+          <input class="fc-slider" type="range" id="fcRain" min="0" max="50" step="0.5" value="0"
+                 aria-label="ปริมาณฝน" />
+
+          <div class="fc-row"><span>ทัศนวิสัย</span><b id="fcVisVal">20.0 กม.</b></div>
+          <input class="fc-slider" type="range" id="fcVis" min="0.1" max="30" step="0.1" value="20"
+                 aria-label="ทัศนวิสัย" />
+
+          <div class="fc-row"><span>อุณหภูมิ</span><b id="fcTempVal">30°C</b></div>
+          <input class="fc-slider" type="range" id="fcTemp" min="10" max="45" step="1" value="30"
+                 aria-label="อุณหภูมิ" />
+        </div>
+
+        <div class="fc-section">
+          <div class="fc-label">ช่วงเวลา</div>
+          <div class="fc-row"><span>ชั่วโมง</span><b id="fcHourVal">12:00 น.</b></div>
+          <input class="fc-slider" type="range" id="fcHour" min="0" max="23" step="1" value="12"
+                 aria-label="ชั่วโมง" />
+          <label class="fc-check">
+            <input type="checkbox" id="fcHoliday" />
+            จำลองช่วงเทศกาลสงกรานต์ (7 วันอันตราย)
+          </label>
+          <p class="fc-context" id="fcContext">สภาพปกติ ไม่มีปัจจัยเสี่ยงพิเศษ</p>
+        </div>
+
+        <div class="fc-stats" id="fcStats"></div>
+
+        <div class="fc-section">
+          <div class="fc-label">
+            จุดเสี่ยงที่สุดในกรอบแผนที่
+            <span class="fc-mini">คลิกเพื่อดูเหตุผล</span>
+          </div>
+          <ul class="fc-list" id="fcTop"></ul>
+        </div>
+
+        <div class="fc-section">
+          <div class="fc-row"><span>แสดงเฉพาะคะแนนตั้งแต่</span><b id="fcScoreVal">25+</b></div>
+          <input class="fc-slider" type="range" id="fcScore" min="0" max="90" step="5" value="25"
+                 aria-label="คะแนนขั้นต่ำ" />
+        </div>
+
+        <p class="fc-note">
+          คะแนนมาจากโมเดลที่เรียนรู้จากสภาพอากาศ ลักษณะถนน เวลา และเทศกาล
+          เลื่อน slider แล้วจุดบนแผนที่จะเปลี่ยนสีทันที
+        </p>
+      </div>
     </div>
   </aside>
 
@@ -181,6 +256,7 @@
   <script src="js/map.js"></script>
   <script src="js/alerts.js"></script>
   <script src="js/hud.js"></script>
+  <script src="js/forecast.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/app.js"></script>
 </body>

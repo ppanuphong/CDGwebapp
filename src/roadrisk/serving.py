@@ -40,6 +40,24 @@ DEFAULT_WEATHER: Dict[str, float] = {
 }
 
 
+def resolve_weather(weather: Optional[Dict[str, float]] = None) -> Dict[str, float]:
+    """เติมค่าอากาศที่ขาดให้ครบ แล้วคืนชุดที่จะถูกใช้คำนวณจริง
+
+    ต้องมีฟังก์ชันนี้เพราะสองที่ต้องเห็นค่าตรงกัน: ตัวประกอบฟีเจอร์ที่ป้อนโมเดล
+    และ API ที่ตอบกลับไปว่า "คำนวณด้วยอากาศชุดนี้" ถ้าต่างคนต่างเติมค่าเอง
+    API จะรายงานค่าที่ไม่ตรงกับที่โมเดลใช้จริง
+    """
+    resolved = dict(DEFAULT_WEATHER)
+    if weather:
+        resolved.update({k: v for k, v in weather.items() if v is not None})
+
+    # ไม่ได้ระบุฝนสะสมมา ให้ประมาณจากฝนชั่วโมงนี้คูณสอง (สมมติว่าตกมาสักพักแล้ว)
+    if not weather or weather.get("rain_3h_mm") is None:
+        resolved["rain_3h_mm"] = resolved["rain_mm"] * 2.0
+
+    return resolved
+
+
 class RiskService:
     """คำนวณคะแนนความเสี่ยงของจุดถนน ณ เวลาและสภาพอากาศที่กำหนด"""
 
@@ -136,14 +154,7 @@ class RiskService:
                 df[col] = 0.0
 
         # ---- ฟีเจอร์อากาศ: ใช้ค่าที่ส่งมา ไม่ครบก็เติมด้วยค่าเริ่มต้น ----
-        w = dict(DEFAULT_WEATHER)
-        if weather:
-            w.update({k: v for k, v in weather.items() if v is not None})
-
-        # ถ้าไม่ได้ระบุฝนสะสมมา ให้ประมาณจากฝนชั่วโมงนี้คูณสอง (สมมติว่าตกมาสักพัก)
-        if weather is None or weather.get("rain_3h_mm") is None:
-            w["rain_3h_mm"] = w["rain_mm"] * 2.0
-
+        w = resolve_weather(weather)
         for key, value in w.items():
             df[key] = value
 

@@ -34,12 +34,17 @@ window.HUD = (function () {
 
   /* ---------- แหล่งข้อมูล ---------- */
 
-  /** ดึงจากโมเดล AI */
+  /** ดึงจากโมเดล AI
+   *
+   * ส่งสถานการณ์ที่แผงพยากรณ์กำลังจำลองไปด้วย ระยะเตือนที่รถเห็นจะได้ตรงกับ
+   * สีของจุดบนแผนที่ ไม่ใช่คำนวณจากสภาพอากาศคนละชุด
+   */
   async function fetchFromApi(pos, heading) {
     const data = await window.RiskAPI.ahead(pos[0], pos[1], heading, {
       radiusM: 4000,
       minScore: 40,
       limit: 6,
+      ...window.Forecast.params(),
     });
     if (!data || !Array.isArray(data.points)) return null;
 

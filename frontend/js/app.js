@@ -18,6 +18,8 @@
     wireAlerts();
     wireMapControls();
     wireRisk();
+    wireModeSwitch();
+    window.Forecast.init();
 
     window.MapView.onMarkerClick = (id) => {
       window.Store.select(id);
@@ -147,7 +149,11 @@
     }
   }
 
-  /** ดึงจุดเสี่ยงของกรอบแผนที่ที่กำลังมองอยู่ */
+  /** ดึงจุดเสี่ยงของกรอบแผนที่ที่กำลังมองอยู่
+   *
+   * ส่งต่อให้ Forecast จัดการ เพราะที่นั่นเป็นเจ้าของพารามิเตอร์สถานการณ์
+   * (ฝน ทัศนวิสัย เวลา) ทำให้จุดบนแผนที่กับตัวเลขในแผงคำนวณจากชุดเดียวกันเสมอ
+   */
   async function fetchRiskForViewport() {
     if (!window.RiskAPI.isOnline || riskFetching) return;
     const map = window.MapView.instance;
@@ -161,13 +167,7 @@
 
     riskFetching = true;
     try {
-      const data = await window.RiskAPI.points(map.getBounds(), {
-        limit: 400,
-        minScore: window.APP_CONFIG.RISK_MIN_SCORE,
-      });
-      if (data && Array.isArray(data.points)) {
-        window.MapView.setRiskPoints(data.points);
-      }
+      await window.Forecast.refresh();
     } finally {
       riskFetching = false;
     }
@@ -192,10 +192,43 @@
     });
   }
 
+  /* ---------- สลับหัวข้อที่จะดู ---------- */
+
+  function wireModeSwitch() {
+    const buttons = U.$$('#modeSwitch button');
+
+    buttons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.mode;
+        buttons.forEach((b) => b.classList.toggle('is-active', b === btn));
+
+        const forecast = mode === 'forecast';
+        $('#panelReports').hidden = forecast;
+        $('#panelForecast').hidden = !forecast;
+        document.body.classList.toggle('mode-forecast', forecast);
+
+        // โหมดพยากรณ์: ซ่อนหมุดรายงานเพื่อให้เห็นจุดเสี่ยงจากโมเดลชัด ๆ
+        window.MapView.setReportsVisible(!forecast);
+        window.MapView.setRiskEmphasis(forecast);
+        window.Forecast.setActive(forecast);
+
+        if (forecast && !window.RiskAPI.isOnline) {
+          window.UI.toast('ยังไม่ได้เชื่อมต่อโมเดล — เปิด backend ด้วย make api', 'warn');
+        }
+      });
+    });
+  }
+
   /** คลิกจุดเสี่ยงจากโมเดล -> ขอเหตุผลจาก SHAP มาแสดง */
   async function showRiskExplanation(props) {
+    return explainRiskPoint(props.point_id);
+  }
+
+  /** ขอคำอธิบายของจุดเสี่ยงหนึ่งจุดแล้วแสดงเป็นการ์ด */
+  async function explainRiskPoint(pointId) {
     window.UI.toast('กำลังขอเหตุผลจากโมเดล…');
-    const data = await window.RiskAPI.explain(props.point_id);
+    // ส่งสถานการณ์ที่กำลังจำลองไปด้วย เหตุผลจะได้ตรงกับคะแนนที่เห็นบนแผนที่
+    const data = await window.RiskAPI.explain(pointId, window.Forecast.params());
 
     if (!data) {
       window.UI.toast('ขอเหตุผลไม่สำเร็จ ลองใหม่อีกครั้ง', 'warn');
@@ -244,6 +277,9 @@
       window.MapView.followUser(pos, window.Store.state.userHeading);
     });
   }
+
+  // เปิดเผยเฉพาะสิ่งที่โมดูลอื่นต้องเรียกจริง ๆ (แผงพยากรณ์เรียกขอคำอธิบายรายจุด)
+  window.App = { explainRiskPoint, fetchRiskForViewport };
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', boot);

@@ -67,6 +67,8 @@ window.RiskAPI = (function () {
       min_score: opts.minScore ?? 25,
       rain_mm: opts.rainMm,
       visibility_m: opts.visibilityM,
+      temperature_c: opts.temperatureC,
+      at: opts.at,
     });
   }
 
@@ -82,13 +84,24 @@ window.RiskAPI = (function () {
       limit: opts.limit || 4,
       rain_mm: opts.rainMm,
       visibility_m: opts.visibilityM,
+      temperature_c: opts.temperatureC,
+      at: opts.at,
     });
   }
 
-  /** เหตุผลว่าทำไมจุดนั้นเสี่ยง (มาจาก SHAP) */
-  async function explain(pointId) {
+  /** เหตุผลว่าทำไมจุดนั้นเสี่ยง (มาจาก SHAP)
+   *
+   * ส่งสถานการณ์ที่กำลังจำลองไปด้วย เพื่อให้เหตุผลตรงกับคะแนนที่เห็นบนแผนที่
+   * ไม่ใช่คำนวณจากสภาพอากาศคนละชุด
+   */
+  async function explain(pointId, opts = {}) {
     if (!online) return null;
-    return request('/risk/explain/' + encodeURIComponent(pointId));
+    return request('/risk/explain/' + encodeURIComponent(pointId), {
+      rain_mm: opts.rainMm,
+      visibility_m: opts.visibilityM,
+      temperature_c: opts.temperatureC,
+      at: opts.at,
+    });
   }
 
   return {
