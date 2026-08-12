@@ -33,6 +33,16 @@
 
 * { box-sizing: border-box; }
 
+/* กฎนี้ต้องมาก่อนทุกอย่าง และต้องมี !important
+ *
+ * เบราว์เซอร์ตั้ง [hidden] { display: none } ไว้ใน user-agent stylesheet
+ * แต่กฎที่เราเขียนเอง (author stylesheet) ชนะ user-agent เสมอไม่ว่า specificity จะต่ำแค่ไหน
+ * ดังนั้นคลาสอย่าง .sheet-backdrop { display: grid } จะทำให้ element ที่มี hidden
+ * ยังแสดงอยู่ ซึ่งร้ายแรงมากเพราะแผงฟอร์มเป็น position:fixed inset:0 z-index:60
+ * ที่ opacity:0 — มองไม่เห็นแต่คลุมทั้งจอและดูดคลิกทุกครั้ง ทำให้กดอะไรไม่ได้เลยทั้งหน้า
+ */
+[hidden] { display: none !important; }
+
 html, body {
   margin: 0;
   height: 100%;
@@ -250,7 +260,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
   display: flex;
   flex-direction: column;
 }
-.panel[hidden] { display: none; }
 
 .sidebar__head {
   display: flex;
