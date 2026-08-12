@@ -90,8 +90,15 @@ window.APP_CONFIG = (function () {
       'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
 
     // ที่อยู่ของ FastAPI ที่คำนวณคะแนนความเสี่ยงจากโมเดล AI
-    // ถ้าไม่ได้เปิด backend เว็บจะยังใช้ได้ตามปกติ เพียงแต่ไม่มีจุดเสี่ยงจากโมเดล
-    API_BASE: 'http://127.0.0.1:8000',
+    //
+    // ปกติเว็บถูกเสิร์ฟจาก FastAPI เองอยู่แล้ว (พอร์ตเดียวกันทั้งหมด) จึงลอง
+    // origin ปัจจุบันก่อน ถ้าไม่เจอค่อยถอยไปหาที่พอร์ต 8000 ซึ่งเป็นกรณีที่
+    // เปิดเว็บด้วยเซิร์ฟเวอร์ไฟล์แยกต่างหากตอนพัฒนา
+    // ถ้าไม่เจอทั้งสองที่ เว็บจะยังใช้ได้ตามปกติ เพียงแต่ไม่มีจุดเสี่ยงจากโมเดล
+    API_CANDIDATES: [
+      window.location.origin.startsWith('http') ? window.location.origin : null,
+      'http://127.0.0.1:8000',
+    ].filter(Boolean),
 
     // เกณฑ์คะแนนขั้นต่ำที่จะแสดงจุดเสี่ยงจากโมเดลบนแผนที่
     RISK_MIN_SCORE: 25,

@@ -10,11 +10,12 @@ window.RiskAPI = (function () {
   let online = false;
   let checked = false;
   let info = null;
+  let base = CFG.API_CANDIDATES[0] || '';   // ที่อยู่ API ที่ใช้อยู่จริง
 
   const TIMEOUT_MS = 6000;
 
-  async function request(path, params) {
-    const url = new URL(CFG.API_BASE + path);
+  async function request(path, params, origin) {
+    const url = new URL((origin ?? base) + path);
     if (params) {
       for (const [key, value] of Object.entries(params)) {
         if (value !== undefined && value !== null) url.searchParams.set(key, value);
@@ -42,13 +43,30 @@ window.RiskAPI = (function () {
     }
   }
 
-  /** ตรวจว่า backend พร้อมใช้งานไหม เรียกครั้งเดียวตอนเปิดเว็บ */
+  /** ตรวจว่า backend พร้อมใช้งานไหม เรียกครั้งเดียวตอนเปิดเว็บ
+   *
+   * ไล่ลองที่อยู่ที่เป็นไปได้ทีละอัน อันแรกที่ตอบว่าโหลดโมเดลแล้วคือตัวที่จะใช้ต่อไป
+   */
   async function checkHealth() {
-    const data = await request('/health');
     checked = true;
-    info = data;
-    online = !!(data && data.model_loaded);
-    return online;
+
+    for (const origin of CFG.API_CANDIDATES) {
+      const data = await request('/health', null, origin);
+      if (data && data.model_loaded) {
+        base = origin;
+        info = data;
+        online = true;
+        return true;
+      }
+      // ตอบแต่ยังไม่ได้เทรนโมเดล ก็จำที่อยู่ไว้เพื่อรายงานสาเหตุให้ถูก
+      if (data) {
+        base = origin;
+        info = data;
+      }
+    }
+
+    online = false;
+    return false;
   }
 
   /** จุดเสี่ยงในกรอบแผนที่ที่กำลังมองอยู่ */
@@ -104,13 +122,21 @@ window.RiskAPI = (function () {
     });
   }
 
+  /** ผลการวัดคุณภาพโมเดลทั้งหมด (ใช้ในแท็บคุณภาพโมเดล) */
+  async function metrics() {
+    if (!online) return null;
+    return request('/metrics');
+  }
+
   return {
     checkHealth,
     points,
     ahead,
     explain,
+    metrics,
     get isOnline() { return online; },
     get wasChecked() { return checked; },
     get info() { return info; },
+    get baseUrl() { return base; },
   };
 })();

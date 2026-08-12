@@ -20,6 +20,7 @@
     wireRisk();
     wireModeSwitch();
     window.Forecast.init();
+    window.ModelInfo.init();
 
     window.MapView.onMarkerClick = (id) => {
       window.Store.select(id);
@@ -202,18 +203,23 @@
         const mode = btn.dataset.mode;
         buttons.forEach((b) => b.classList.toggle('is-active', b === btn));
 
-        const forecast = mode === 'forecast';
-        $('#panelReports').hidden = forecast;
-        $('#panelForecast').hidden = !forecast;
-        document.body.classList.toggle('mode-forecast', forecast);
+        $('#panelReports').hidden = mode !== 'reports';
+        $('#panelForecast').hidden = mode !== 'forecast';
+        $('#panelModel').hidden = mode !== 'model';
 
-        // โหมดพยากรณ์: ซ่อนหมุดรายงานเพื่อให้เห็นจุดเสี่ยงจากโมเดลชัด ๆ
-        window.MapView.setReportsVisible(!forecast);
-        window.MapView.setRiskEmphasis(forecast);
-        window.Forecast.setActive(forecast);
+        // ทั้งโหมดจุดเสี่ยงและโหมดโมเดลต่างสนใจข้อมูลจากโมเดลเป็นหลัก
+        const riskFocused = mode !== 'reports';
+        document.body.classList.toggle('mode-forecast', riskFocused);
 
-        if (forecast && !window.RiskAPI.isOnline) {
-          window.UI.toast('ยังไม่ได้เชื่อมต่อโมเดล — เปิด backend ด้วย make api', 'warn');
+        // ซ่อนหมุดรายงานเพื่อให้เห็นจุดเสี่ยงจากโมเดลชัด ๆ
+        window.MapView.setReportsVisible(!riskFocused);
+        window.MapView.setRiskEmphasis(riskFocused);
+        window.Forecast.setActive(mode === 'forecast');
+
+        if (mode === 'model') window.ModelInfo.refresh();
+
+        if (riskFocused && !window.RiskAPI.isOnline) {
+          window.UI.toast('ยังไม่ได้เชื่อมต่อโมเดล — เปิดเซิร์ฟเวอร์ด้วย make web', 'warn');
         }
       });
     });

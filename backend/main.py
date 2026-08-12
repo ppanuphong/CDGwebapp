@@ -18,8 +18,9 @@ if str(ROOT / "src") not in sys.path:
 from fastapi import FastAPI  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 from fastapi.responses import JSONResponse  # noqa: E402
+from fastapi.staticfiles import StaticFiles  # noqa: E402
 
-from roadrisk.config import get_settings  # noqa: E402
+from roadrisk.config import PATHS, get_settings  # noqa: E402
 
 from .deps import state  # noqa: E402
 from .routers import health, risk  # noqa: E402
@@ -68,13 +69,14 @@ app.include_router(health.router)
 app.include_router(risk.router)
 
 
-@app.get("/", include_in_schema=False)
-def index() -> JSONResponse:
-    """หน้าแรก บอกว่ามีอะไรให้เรียกบ้าง"""
+@app.get("/api", include_in_schema=False)
+def api_index() -> JSONResponse:
+    """สารบัญ API (หน้าแรก / ถูกใช้เสิร์ฟเว็บแผนที่แทน)"""
     return JSONResponse(
         {
             "name": "RoadRisk API",
             "docs": "/docs",
+            "web": "/",
             "endpoints": {
                 "GET /health": "ตรวจสถานะระบบ",
                 "GET /metrics": "ผลการวัดคุณภาพโมเดล",
@@ -85,3 +87,25 @@ def index() -> JSONResponse:
             },
         }
     )
+
+
+# ---------------------------------------------------------------
+# เสิร์ฟไฟล์เว็บจากพอร์ตเดียวกับ API
+#
+# ทำแบบนี้เพื่อให้ทุกอย่างอยู่ที่พอร์ตเดียว ไม่ต้องเปิดเซิร์ฟเวอร์แยกและ
+# ไม่ต้องกังวลเรื่อง CORS เพราะเว็บกับ API กลายเป็น origin เดียวกัน
+#
+# ลำดับสำคัญมาก: ต้อง mount หลังจาก include_router ทั้งหมดแล้ว
+# เพราะ Starlette จับคู่เส้นทางตามลำดับที่ลงทะเบียน ถ้า mount "/" ก่อน
+# มันจะกลืนทุก path จนเรียก /health หรือ /risk/* ไม่ได้เลย
+# ---------------------------------------------------------------
+
+# กราฟ SHAP และกราฟปรับเทียบที่สร้างตอนเทรน ให้หน้าเว็บดึงไปแสดงได้
+if PATHS["plots"].exists():
+    app.mount("/plots", StaticFiles(directory=str(PATHS["plots"])), name="plots")
+
+FRONTEND_DIR = ROOT / "frontend"
+if FRONTEND_DIR.exists():
+    app.mount("/", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="web")
+else:
+    print(f"ไม่พบโฟลเดอร์เว็บที่ {FRONTEND_DIR} — จะเสิร์ฟเฉพาะ API")

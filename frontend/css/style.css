@@ -232,6 +232,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
   background: color-mix(in srgb, var(--text) 8%, transparent);
   flex: none;
 }
+/* สามหัวข้อ แบ่งความกว้างเท่า ๆ กัน */
+.mode-switch--3 { grid-template-columns: repeat(3, 1fr); }
+
 .mode-switch button {
   display: inline-flex;
   align-items: center;
@@ -622,6 +625,118 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* ในโหมดพยากรณ์ ปุ่มแจ้งเหตุไม่เกี่ยวข้อง จึงซ่อนไว้ให้จอโล่ง */
 body.mode-forecast .fab { display: none; }
+
+/* ---------------- แท็บคุณภาพโมเดล ---------------- */
+
+.mi-metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.mi-metric {
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+  border-radius: var(--radius-sm);
+  padding: 9px 10px;
+}
+.mi-metric__label { display: block; font-size: 10px; color: var(--text-dim); }
+.mi-metric__value {
+  display: block;
+  font-size: 17px;
+  margin: 1px 0 2px;
+  font-variant-numeric: tabular-nums;
+}
+.mi-metric__hint { display: block; font-size: 9.5px; color: var(--text-dim); line-height: 1.4; }
+
+.mi-context { margin-top: 12px; font-size: 11.5px; line-height: 1.65; color: var(--text-dim); }
+.mi-context p { margin: 0 0 8px; }
+.mi-context b { color: var(--text); }
+
+.mi-warn {
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 159, 10, 0.12);
+  border-left: 3px solid var(--warn);
+}
+
+/* ตารางความสับสน */
+.mi-cm {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  margin-top: 10px;
+}
+.mi-cm div {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  border-radius: 8px;
+  padding: 7px 9px;
+}
+.mi-cm span { display: block; font-size: 9.5px; color: var(--text-dim); }
+.mi-cm b { font-size: 13px; font-variant-numeric: tabular-nums; }
+
+/* กราฟจากตอนเทรน */
+.mi-plots { display: flex; flex-direction: column; gap: 12px; }
+.mi-figure { margin: 0; }
+.mi-figure img {
+  width: 100%;
+  border-radius: var(--radius-sm);
+  background: #fff;   /* กราฟ matplotlib พื้นขาว ต้องมีพื้นรองในโหมดมืด */
+  border: 1px solid var(--border);
+}
+.mi-figure figcaption {
+  margin-top: 5px;
+  font-size: 10.5px;
+  color: var(--text-dim);
+  line-height: 1.5;
+}
+
+/* ตารางจุดเสี่ยง */
+.mi-table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+.mi-table th {
+  text-align: left;
+  font-size: 10px;
+  color: var(--text-dim);
+  font-weight: 600;
+  padding: 5px 6px;
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  background: var(--surface-solid);
+}
+.mi-table td {
+  padding: 6px;
+  border-bottom: 1px solid color-mix(in srgb, var(--text) 6%, transparent);
+  max-width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mi-table td:first-child { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+.mi-table td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+
+.mi-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  margin-right: 5px;
+  vertical-align: middle;
+}
+
+.mi-empty {
+  padding: 16px 12px;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--text-dim);
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+  border-radius: var(--radius-sm);
+}
+.mi-empty code {
+  background: color-mix(in srgb, var(--text) 12%, transparent);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
 
 /* ---------------- ปุ่มควบคุมแผนที่ ---------------- */
 

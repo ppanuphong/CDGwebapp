@@ -58,12 +58,15 @@
   <!-- แผงด้านข้าง -->
   <aside id="sidebar" class="sidebar glass">
     <!-- สลับหัวข้อที่จะดู: แผนที่แจ้งเหตุ หรือ พยากรณ์จุดเสี่ยงจากโมเดล -->
-    <div class="mode-switch" id="modeSwitch" role="tablist">
+    <div class="mode-switch mode-switch--3" id="modeSwitch" role="tablist">
       <button type="button" data-mode="reports" class="is-active" role="tab">
         <span class="mode-switch__icon">🗺️</span> แผนที่
       </button>
       <button type="button" data-mode="forecast" role="tab">
-        <span class="mode-switch__icon">📊</span> ดูจุดเสี่ยง
+        <span class="mode-switch__icon">📊</span> จุดเสี่ยง
+      </button>
+      <button type="button" data-mode="model" role="tab">
+        <span class="mode-switch__icon">🤖</span> โมเดล
       </button>
     </div>
 
@@ -146,6 +149,39 @@
         <p class="fc-note">
           คะแนนมาจากโมเดลที่เรียนรู้จากสภาพอากาศ ลักษณะถนน เวลา และเทศกาล
           เลื่อน slider แล้วจุดบนแผนที่จะเปลี่ยนสีทันที
+        </p>
+      </div>
+    </div>
+
+    <!-- ===== โหมด 3: คุณภาพโมเดลและข้อมูล ===== -->
+    <div id="panelModel" class="panel" hidden>
+      <div class="fc-scroll">
+        <div class="fc-section">
+          <div class="fc-label">ตัวชี้วัดคุณภาพ</div>
+          <div class="mi-metrics" id="miMetrics"></div>
+          <div class="mi-context" id="miContext"></div>
+        </div>
+
+        <div class="fc-section">
+          <div class="fc-label">
+            ปัจจัยที่โมเดลให้น้ำหนัก
+            <span class="fc-mini">สร้างตอนเทรนด้วย SHAP</span>
+          </div>
+          <div class="mi-plots" id="miPlots"></div>
+        </div>
+
+        <div class="fc-section">
+          <div class="fc-label">
+            ข้อมูลจุดเสี่ยงในกรอบแผนที่
+            <button class="link-btn" id="miCsv" type="button">ดาวน์โหลด CSV</button>
+          </div>
+          <div id="miTable"></div>
+        </div>
+
+        <p class="fc-note">
+          มิติเวลาของข้อมูลฝึกสอนเป็นข้อมูลสังเคราะห์ เพราะข้อมูลเปิดที่หาได้บอกแค่ว่า
+          จุดไหนเสี่ยง ไม่ได้บอกว่าเกิดตอนกี่โมง ระบบนี้จึงใช้สาธิตแนวคิดได้
+          แต่ยังไม่ควรใช้ตัดสินใจเชิงนโยบายจริง
         </p>
       </div>
     </div>
@@ -257,6 +293,7 @@
   <script src="js/alerts.js"></script>
   <script src="js/hud.js"></script>
   <script src="js/forecast.js"></script>
+  <script src="js/modelinfo.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/app.js"></script>
 </body>

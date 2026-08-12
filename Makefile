@@ -10,9 +10,9 @@ help:
 	@echo "  make ingest      เตรียมข้อมูลด้วยชุดจำลอง (เร็ว ไม่ต้องต่อเน็ต)"
 	@echo "  make ingest-real ดึงข้อมูลจริง: data.go.th + Open-Meteo + OSM"
 	@echo "  make train       เทรนโมเดลและสร้างกราฟ SHAP"
-	@echo "  make api         เปิด FastAPI ที่ http://127.0.0.1:8000/docs"
-	@echo "  make dash        เปิด Streamlit dashboard"
-	@echo "  make web         เปิดเว็บแผนที่ 3 มิติที่ http://127.0.0.1:8123"
+	@echo "  make web         เปิดทุกอย่างที่พอร์ตเดียว http://127.0.0.1:8123  <-- ใช้ตัวนี้"
+	@echo "  make api         เปิดเฉพาะ API ที่พอร์ต 8000 (สำหรับพัฒนา)"
+	@echo "  make dash        เปิด Streamlit dashboard แยกต่างหาก (ไม่จำเป็นแล้ว)"
 	@echo "  make test        รันชุดทดสอบ"
 	@echo "  make clean       ลบไฟล์ที่สร้างขึ้นระหว่างทาง"
 	@echo ""
@@ -38,8 +38,10 @@ api:
 dash:
 	.venv/bin/streamlit run dashboard/app.py
 
+# เสิร์ฟทั้งเว็บแผนที่ API และกราฟจากพอร์ตเดียว จึงไม่มีปัญหา CORS
 web:
-	$(PY) scripts/serve_frontend.py
+	@echo "เปิดที่ http://127.0.0.1:8123  (เอกสาร API ที่ /docs)"
+	.venv/bin/uvicorn backend.main:app --host 127.0.0.1 --port 8123
 
 test:
 	.venv/bin/pytest -q

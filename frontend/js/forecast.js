@@ -289,12 +289,18 @@ window.Forecast = (function () {
     }
   }
 
+  /** จุดเสี่ยงชุดล่าสุดที่ดึงมา — แท็บคุณภาพโมเดลเอาไปทำตารางและ CSV ต่อ */
+  function lastPoints() {
+    return state.lastData ? state.lastData.points : [];
+  }
+
   return {
     init,
     setActive,
     refresh,
     schedule,
     params,
+    lastPoints,
     get isActive() { return state.active; },
   };
 })();

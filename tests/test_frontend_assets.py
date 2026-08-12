@@ -121,15 +121,22 @@ def test_all_scripts_exist_and_load_in_order(html: str):
     # app.js ประกอบทุกอย่างเข้าด้วยกัน จึงต้องโหลดหลังโมดูลที่มันเรียกใช้
     order = {name: i for i, name in enumerate(scripts)}
     for dependency in ("js/config.js", "js/utils.js", "js/store.js", "js/map.js",
-                       "js/hud.js", "js/forecast.js", "js/riskapi.js", "js/vehicle.js"):
+                       "js/hud.js", "js/forecast.js", "js/modelinfo.js",
+                       "js/riskapi.js", "js/vehicle.js"):
         assert order[dependency] < order["js/app.js"], (
             f"{dependency} ต้องโหลดก่อน js/app.js"
         )
 
 
 def test_mode_switch_targets_existing_panels(html: str, html_ids: set):
-    """ปุ่มสลับโหมดต้องชี้ไปยังแผงที่มีอยู่จริง"""
+    """ทุกปุ่มสลับโหมดต้องมีแผงรองรับจริง
+
+    ตั้งชื่อ id เป็น panel + ชื่อโหมดแบบ PascalCase ถ้าเพิ่มโหมดใหม่แล้วลืมสร้างแผง
+    หรือสะกดไม่ตรง เทสต์นี้จะฟ้องทันทีแทนที่จะไปเจอตอนกดแล้วจอว่าง
+    """
     modes = re.findall(r'data-mode="(\w+)"', html)
-    assert set(modes) == {"reports", "forecast"}, f"โหมดที่พบ: {modes}"
-    assert "panelReports" in html_ids
-    assert "panelForecast" in html_ids
+    assert set(modes) == {"reports", "forecast", "model"}, f"โหมดที่พบ: {modes}"
+
+    for mode in modes:
+        panel_id = "panel" + mode[0].upper() + mode[1:]
+        assert panel_id in html_ids, f"โหมด '{mode}' ไม่มีแผง #{panel_id}"
