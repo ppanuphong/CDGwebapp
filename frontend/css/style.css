@@ -626,6 +626,37 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* ในโหมดพยากรณ์ ปุ่มแจ้งเหตุไม่เกี่ยวข้อง จึงซ่อนไว้ให้จอโล่ง */
 body.mode-forecast .fab { display: none; }
 
+/* ---------------- กล่องแจ้งข้อผิดพลาดตอนเริ่มระบบ ----------------
+ * ต้องเห็นชัดและอยู่บนสุด เพราะถ้าไม่มีสิ่งนี้ ผู้ใช้จะเจอหน้าเว็บที่ดูปกติ
+ * แต่กดอะไรไม่ได้ โดยไม่มีอะไรบอกเลยว่าเกิดอะไรขึ้น
+ */
+.boot-error {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 999;
+  width: min(560px, calc(100vw - 24px));
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  background: #b3261e;
+  color: #fff;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.boot-error strong { display: block; margin-bottom: 6px; }
+.boot-error ul { margin: 0 0 10px; padding-left: 18px; font-size: 12px; }
+.boot-error li { margin-bottom: 3px; word-break: break-word; }
+.boot-error button {
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  background: transparent;
+  color: #fff;
+  border-radius: 8px;
+  padding: 5px 14px;
+  font-size: 12px;
+}
+
 /* ---------------- แท็บคุณภาพโมเดล ---------------- */
 
 .mi-metrics {

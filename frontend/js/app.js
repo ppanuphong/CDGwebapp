@@ -7,36 +7,92 @@
   let lastListRender = 0;
   const LIST_RENDER_MS = 2000;
 
+  /** รันขั้นตอนหนึ่งของการเริ่มระบบแบบไม่ให้ล้มลามไปขั้นอื่น
+   *
+   * เดิมทุกขั้นเรียงต่อกันเฉย ๆ ถ้าขั้นใดขั้นหนึ่งพัง (เช่นแผนที่สร้างไม่สำเร็จ
+   * เพราะเบราว์เซอร์ไม่รองรับ WebGL หรือโหลด MapLibre จาก CDN ไม่ได้)
+   * ขั้นที่เหลือจะไม่ถูกรันเลย รวมถึงการผูก event ให้ปุ่มทั้งหมด
+   * ผลคือหน้าเว็บดูปกติแต่กดอะไรไม่ได้สักอย่าง และไม่มีอะไรบอกว่าเกิดอะไรขึ้น
+   */
+  function step(label, fn) {
+    try {
+      fn();
+      return true;
+    } catch (err) {
+      console.error(`[boot] ${label} ล้มเหลว`, err);
+      showBootError(label, err);
+      return false;
+    }
+  }
+
+  /** แสดงข้อผิดพลาดให้เห็นบนหน้าจอ ไม่ปล่อยให้เงียบหาย */
+  function showBootError(label, err) {
+    const box = $('#bootError');
+    if (!box) return;
+
+    const message = `${label}: ${err && err.message ? err.message : err}`;
+    const list = $('#bootErrorList');
+
+    // ข้อผิดพลาดเดิมซ้ำ ๆ ไม่ต้องแสดงหลายรอบ
+    if ([...list.children].some((li) => li.textContent === message)) return;
+
+    const li = U.el('li');
+    li.textContent = message;
+    list.appendChild(li);
+    box.hidden = false;
+  }
+
   function boot() {
     window.Store.load();
-    window.MapView.init('map');
-    window.UI.bind();
-    window.UI.renderList();
-    window.UI.syncStatusButtons();
 
-    wireStore();
-    wireAlerts();
-    wireMapControls();
-    wireRisk();
-    wireModeSwitch();
-    window.Forecast.init();
-    window.ModelInfo.init();
-
-    window.MapView.onMarkerClick = (id) => {
-      window.Store.select(id);
-      const r = window.Store.state.reports.find((x) => x.id === id);
-      if (r) window.MapView.flyToReport(r, { zoom: Math.max(window.MapView.instance.getZoom(), 16.5) });
-    };
-
-    window.MapView.onReady(() => {
-      window.MapView.refreshHazards();
-      window.MapView.onRiskClick(showRiskExplanation);
-      window.UI.toast('ลากด้วยสองนิ้ว (หรือกดขวาแล้วลาก) เพื่อหมุนและเอียงแผนที่');
-      connectRiskModel();
+    $('#bootErrorClose').addEventListener('click', () => {
+      $('#bootError').hidden = true;
     });
 
+    // ผูก UI ก่อนเป็นอันดับแรกเสมอ ปุ่มต้องใช้ได้แม้ส่วนอื่นจะพัง
+    step('การผูกปุ่มและแผงควบคุม', () => {
+      window.UI.bind();
+      window.UI.renderList();
+      window.UI.syncStatusButtons();
+    });
+
+    step('แผงพยากรณ์จุดเสี่ยง', () => window.Forecast.init());
+    step('แท็บคุณภาพโมเดล', () => window.ModelInfo.init());
+    step('ตัวสลับหัวข้อ', () => wireModeSwitch());
+    step('การเชื่อมข้อมูลกับหน้าจอ', () => wireStore());
+    step('ระบบเตือนภัย', () => wireAlerts());
+
+    const mapReady = step('แผนที่', () => window.MapView.init('map'));
+
+    if (mapReady) {
+      step('ปุ่มควบคุมแผนที่', () => wireMapControls());
+      step('จุดเสี่ยงบนแผนที่', () => wireRisk());
+
+      window.MapView.onMarkerClick = (id) => {
+        window.Store.select(id);
+        const r = window.Store.state.reports.find((x) => x.id === id);
+        if (r) {
+          window.MapView.flyToReport(r, {
+            zoom: Math.max(window.MapView.instance.getZoom(), 16.5),
+          });
+        }
+      };
+
+      window.MapView.onReady(() => {
+        step('ชั้นข้อมูลบนแผนที่', () => {
+          window.MapView.refreshHazards();
+          window.MapView.onRiskClick(showRiskExplanation);
+        });
+        window.UI.toast('ลากด้วยสองนิ้ว (หรือกดขวาแล้วลาก) เพื่อหมุนและเอียงแผนที่');
+        connectRiskModel();
+      });
+    } else {
+      // แผนที่พังแต่ส่วนอื่นยังใช้ได้ อย่างน้อยต้องเชื่อมโมเดลให้ดูข้อมูลได้
+      connectRiskModel();
+    }
+
     // แผงจุดเสี่ยงข้างหน้าเดินตลอดเวลา คำนวณระยะใหม่เองแม้ตำแหน่งยังไม่เปลี่ยน
-    window.HUD.start();
+    step('แผงจุดเสี่ยงข้างหน้า', () => window.HUD.start());
 
     // อัปเดตเวลา "กี่นาทีที่แล้ว" และล้างรายงานหมดอายุ
     setInterval(() => {
@@ -44,6 +100,13 @@
       window.UI.renderList();
     }, 60 * 1000);
   }
+
+  // ดักข้อผิดพลาดที่หลุดออกมานอก boot() ด้วย เช่นใน callback ของแผนที่
+  window.addEventListener('error', (e) => {
+    if (e.message && !String(e.message).includes('ResizeObserver')) {
+      showBootError('ข้อผิดพลาดระหว่างทำงาน', e.error || { message: e.message });
+    }
+  });
 
   /* ---------- เชื่อม Store กับหน้าจอ ---------- */
 

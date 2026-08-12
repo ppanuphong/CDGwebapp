@@ -47,6 +47,13 @@
     <button class="alert-banner__close" id="alertClose" type="button" aria-label="ปิด">✕</button>
   </div>
 
+  <!-- แจ้งเมื่อบางส่วนของระบบเริ่มทำงานไม่สำเร็จ ไม่ปล่อยให้พังเงียบ ๆ -->
+  <div id="bootError" class="boot-error" role="alert" hidden>
+    <strong>บางส่วนของหน้าเว็บเริ่มทำงานไม่สำเร็จ</strong>
+    <ul id="bootErrorList"></ul>
+    <button type="button" id="bootErrorClose">ปิด</button>
+  </div>
+
   <!-- แผงจุดเสี่ยงข้างหน้า (บอกว่าอีกกี่เมตรจะถึง) -->
   <section id="riskAhead" class="hud glass" aria-live="polite" hidden></section>
 
